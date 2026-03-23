@@ -14,30 +14,43 @@ if (!faceFront || !faceLeft || !faceRight) {
     throw new Error("❌ One or more files could not be loaded!");
 }
 
-export function videoTest(token, id_token, quizId) {
-    let fd = new FormData();
+const requestTimeoutSeconds = Math.max(
+    10,
+    Number.parseInt(__ENV.REQUEST_TIMEOUT_SECONDS || "60", 10) || 60
+);
+const requestTimeout = `${requestTimeoutSeconds}s`;
 
+const videoPayload = (() => {
+    const fd = new FormData();
     fd.append("files", http.file(faceFront, "face_front.jpeg", "image/jpeg"));
     fd.append("files", http.file(faceLeft, "face_left.jpeg", "image/jpeg"));
     fd.append("files", http.file(faceRight, "face_right.jpeg", "image/jpeg"));
 
+    return {
+        boundary: fd.boundary,
+        body: fd.body(),
+    };
+})();
+
+export function videoTest(token, id_token, quizId) {
     let headers = {
         Authorization: token,
         idToken: id_token,
         Origin: ORIGIN,
-        "Content-Type": `multipart/form-data; boundary=${fd.boundary}`,
+        "Content-Type": `multipart/form-data; boundary=${videoPayload.boundary}`,
     };
 
     let url = `${BASE_URL}/api/proctor/meetings/${quizId}/proctor-validator?finalCall=true&fileType=image`;
 
-    let res = http.post(url, fd.body(), {
+    let res = http.post(url, videoPayload.body, {
         headers: headers,
         tags: {
             api: "video-test",
             method: "POST",
             target: "/api/proctor/meetings/",
         },
-        timeout: "120s",
+        timeout: requestTimeout,
+        responseType: "none",
     });
 
     check(res, {

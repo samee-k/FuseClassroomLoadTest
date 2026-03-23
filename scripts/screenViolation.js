@@ -27,6 +27,7 @@ export function screenViolation(token, id_token, quizId) {
             method: "POST",
             target: "/api/proctor/meetings/screen-violations",
         },
+        responseType: "none",
     });
 
     check(res, {

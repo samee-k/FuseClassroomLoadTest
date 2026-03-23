@@ -11,29 +11,42 @@ const audioThresholdScore = 80;
 const sampleSpeech = encodeURIComponent(
     "This is audio recording test for proctoring exam. The proctored exam is being conducted through fuse classroom platform. And I there by abide to the rules of proctored exam which is going to start now."
 );
+const requestTimeoutSeconds = Math.max(
+    10,
+    Number.parseInt(__ENV.REQUEST_TIMEOUT_SECONDS || "60", 10) || 60
+);
+const requestTimeout = `${requestTimeoutSeconds}s`;
 
-// export function microphoneTest(token, id_token, quizId) {
-export function microphoneTest(token, id_token, quizId) {
+const microphonePayload = (() => {
     const fd = new FormData();
     fd.append("files", http.file(audioFile, "sample_audio.wav", "audio/x-wav"));
 
+    return {
+        boundary: fd.boundary,
+        body: fd.body(),
+    };
+})();
+
+// export function microphoneTest(token, id_token, quizId) {
+export function microphoneTest(token, id_token, quizId) {
     let headers = {
         Authorization: token,
         idToken: id_token,
         Origin: ORIGIN,
-        "Content-Type": `multipart/form-data; boundary=${fd.boundary}`,
+        "Content-Type": `multipart/form-data; boundary=${microphonePayload.boundary}`,
     };
 
     let url = `${BASE_URL}/api/proctor/meetings/${quizId}/proctor-validator?finalCall=false&fileType=audio&sampleSpeech=${sampleSpeech}&audioThresholdScore=${audioThresholdScore}`;
 
-    let res = http.post(url, fd.body(), {
+    let res = http.post(url, microphonePayload.body, {
         headers: headers,
         tags: {
             api: "microphone-test",
             method: "POST",
             target: "/api/proctor/meetings/proctor-validator",
         },
-        timeout: "120s",
+        timeout: requestTimeout,
+        responseType: "none",
     });
 
     check(res, {
